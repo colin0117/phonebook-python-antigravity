@@ -458,7 +458,7 @@ export class PhoneBookPage extends BasePage {
     }
 
     const responsePromise = this.page.waitForResponse(
-      res => res.url().includes('/api/contacts/') && res.request().method() === 'PUT'
+      res => res.url().includes('/contacts/') && res.request().method() === 'PUT'
     );
 
     if (commitWith === 'blur') {
@@ -545,7 +545,7 @@ export class PhoneBookPage extends BasePage {
 
     if (accept) {
       const responsePromise = this.page.waitForResponse(
-        res => res.url().includes('/api/settings') && res.request().method() === 'PUT'
+        res => res.url().includes('/settings') && res.request().method() === 'PUT'
       );
       await this.saveSettingsButton.click();
       await dialogPromise;

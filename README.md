@@ -45,14 +45,15 @@ When a contact is added or edited with a **Date of Birth**, a modal pop-up immed
 - **Export Capabilities**: Export directory data directly to **CSV**, **Excel**, **PDF**, **Print**, or copy to **Clipboard**.
 - **Real-Time Search & Sorting**: Instant multi-field searching and column sorting.
 
-### 🔌 RESTful API
-- `GET /api/contacts`: Retrieve all contacts.
-- `GET /api/contacts/duplicates`: Retrieve grouped duplicate contacts across the fields enabled in the MySQL `settings` table (`Name`, `Phone Number`, `Email`, `Date of Birth`).
-- `GET /api/settings` & `PUT /api/settings`: Retrieve or update customer database configuration settings (`settings_display_enabled`, `duplicates_enabled`, `duplicates_match_name`, `duplicates_match_phone`, `duplicates_match_email`, `duplicates_match_dob`).
-- `POST /api/contacts`: Create a new contact (validates required fields, returns contact ID, `dob_fact`, and `dob_details`).
-- `PUT /api/contacts/<id>`: Update an existing contact (validates required fields, returns updated `dob_details`).
-- `DELETE /api/contacts/<id>`: Delete an existing contact.
-- `GET /api/dob-facts?dob=YYYY-MM-DD`: Retrieve live Wikipedia events and star sign insights for any date (validates date format).
+### 🔌 RESTful API (`v1`)
+All REST endpoints are mounted under **`/api/v1/...`** (with a backwards-compatible alias at `/api/...`) and return an `X-API-Version: v1` response header:
+- `GET /api/v1/contacts`: Retrieve all contacts.
+- `GET /api/v1/contacts/duplicates`: Retrieve grouped duplicate contacts across the fields enabled in the MySQL `settings` table (`Name`, `Phone Number`, `Email`, `Date of Birth`).
+- `GET /api/v1/settings` & `PUT /api/v1/settings`: Retrieve or update customer database configuration settings (`settings_display_enabled`, `duplicates_enabled`, `duplicates_match_name`, `duplicates_match_phone`, `duplicates_match_email`, `duplicates_match_dob`).
+- `POST /api/v1/contacts`: Create a new contact (validates required and known fields, returns contact ID, `dob_fact`, and `dob_details`).
+- `PUT /api/v1/contacts/<id>`: Update an existing contact (validates required and known fields, returns updated `dob_details`).
+- `DELETE /api/v1/contacts/<id>`: Delete an existing contact.
+- `GET /api/v1/dob-facts?dob=YYYY-MM-DD`: Retrieve live Wikipedia events and star sign insights for any date (validates date format).
 
 ---
 

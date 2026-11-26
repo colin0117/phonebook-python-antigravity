@@ -8,7 +8,7 @@ Given('a contact exists named {string} with phone {string}', async function (thi
   const firstName = parts[0];
   const lastName = parts.slice(1).join(' ') || 'Test';
 
-  const response = await this.context.request.post('/api/contacts', {
+  const response = await this.context.request.post('/api/v1/contacts', {
     data: {
       first_name: firstName,
       last_name: lastName,

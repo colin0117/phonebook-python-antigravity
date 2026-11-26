@@ -8,7 +8,7 @@ test.describe('Application Settings API (/api/settings)', () => {
     const res = await request.get('/api/settings');
     expect(res.status()).toBe(200);
     const body: SettingsResponse = await res.json();
-    initialSettings = { ...body.settings };
+    initialSettings = { ...body.settings! };
   });
 
   test.afterEach(async ({ request }) => {
@@ -35,7 +35,7 @@ test.describe('Application Settings API (/api/settings)', () => {
     ];
 
     for (const key of expectedKeys) {
-      expect(typeof body.settings[key]).toBe('boolean');
+      expect(typeof body.settings![key]).toBe('boolean');
     }
 
     expect(Array.isArray(body.items)).toBe(true);
@@ -61,12 +61,12 @@ test.describe('Application Settings API (/api/settings)', () => {
 
     const putBody: SettingsResponse = await putRes.json();
     expect(putBody.status).toBe('success');
-    expect(putBody.settings.duplicates_match_dob).toBe(toggledVal);
+    expect(putBody.settings!.duplicates_match_dob).toBe(toggledVal);
 
     const getRes = await request.get('/api/settings');
     expect(getRes.status()).toBe(200);
     const getBody: SettingsResponse = await getRes.json();
-    expect(getBody.settings.duplicates_match_dob).toBe(toggledVal);
+    expect(getBody.settings!.duplicates_match_dob).toBe(toggledVal);
 
     const item = getBody.items?.find(i => i.setting_key === 'duplicates_match_dob');
     expect(item?.setting_value).toBe(toggledVal ? 'true' : 'false');
@@ -80,13 +80,28 @@ test.describe('Application Settings API (/api/settings)', () => {
 
     const putBody: SettingsResponse = await putRes.json();
     expect(putBody.status).toBe('success');
-    expect(putBody.settings.settings_display_enabled).toBe(false);
+    expect(putBody.settings!.settings_display_enabled).toBe(false);
 
     const restoreRes = await request.put('/api/settings', {
       data: { settings_display_enabled: 'true' }
     });
     expect(restoreRes.status()).toBe(200);
     const restoreBody: SettingsResponse = await restoreRes.json();
-    expect(restoreBody.settings.settings_display_enabled).toBe(true);
+    expect(restoreBody.settings!.settings_display_enabled).toBe(true);
+  });
+
+  test('PUT /api/settings - rejects unknown setting keys (400 Bad Request)', async ({ request }) => {
+    const res = await request.put('/api/settings', {
+      data: {
+        duplicate_enabled: false,
+        XXX: 'invalid'
+      }
+    });
+    expect(res.status()).toBe(400);
+
+    const body: SettingsResponse = await res.json();
+    expect(body.status).toBe('error');
+    expect(body.message).toBe('Unknown setting(s): XXX, duplicate_enabled.');
+    expect(body.unknown_fields).toEqual(['XXX', 'duplicate_enabled']);
   });
 });

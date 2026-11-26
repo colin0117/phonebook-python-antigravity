@@ -17,9 +17,10 @@ test.describe('Contacts CRUD API (/api/contacts)', () => {
     }
   });
 
-  test('GET /api/contacts - returns array of contacts with 200 OK and valid schema', async ({ request }) => {
-    const res = await request.get('/api/contacts');
+  test('GET /api/v1/contacts - returns array of contacts with 200 OK, X-API-Version: v1 header, and valid schema', async ({ request }) => {
+    const res = await request.get('/api/v1/contacts');
     expect(res.status()).toBe(200);
+    expect(res.headers()['x-api-version']).toBe('v1');
 
     const body: ContactsResponse = await res.json();
     expect(body.status).toBe('success');

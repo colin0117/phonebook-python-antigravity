@@ -52,6 +52,8 @@ export interface ContactActionResponse {
   status: 'success' | 'error';
   id?: number;
   message?: string;
+  missing_fields?: string[];
+  unknown_fields?: string[];
   dob_details?: DobDetails;
   dob_fact?: string;
 }
@@ -76,9 +78,10 @@ export interface SettingsMap {
 
 export interface SettingsResponse {
   status: 'success' | 'error';
-  settings: SettingsMap;
+  settings?: SettingsMap;
   items?: SettingItem[];
   message?: string;
+  unknown_fields?: string[];
 }
 
 export interface DuplicateGroup {

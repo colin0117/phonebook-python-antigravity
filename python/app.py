@@ -2,7 +2,7 @@ import os
 import re
 import sys
 from datetime import datetime
-from flask import Flask, render_template, request, jsonify
+from flask import Blueprint, Flask, render_template, request, jsonify
 from dotenv import load_dotenv
 import pymysql
 
@@ -19,6 +19,55 @@ def normalize_phone_for_dup(phone_str):
     if len(digits) == 11 and digits.startswith("1"):
         digits = digits[1:]
     return digits if digits else raw.lower()
+
+
+ALLOWED_CREATE_CONTACT_FIELDS = {
+    "first_name",
+    "last_name",
+    "phone_number",
+    "email",
+    "date_of_birth",
+    "category",
+    "notes",
+}
+
+ALLOWED_UPDATE_CONTACT_FIELDS = ALLOWED_CREATE_CONTACT_FIELDS | {"id", "created_at"}
+
+
+def validate_known_fields(payload, allowed_fields, label="field"):
+    """Returns (error_message, unknown_fields) if any unrecognized keys exist in payload."""
+    if not hasattr(payload, "keys"):
+        return None, []
+    unknown = sorted([k for k in payload.keys() if k not in allowed_fields])
+    if not unknown:
+        return None, []
+    return f"Unknown {label}(s): {', '.join(unknown)}.", unknown
+
+
+def validate_required_contact_fields(first_name, last_name, phone_number):
+    """Returns (error_message, missing_fields) if any required contact fields are missing."""
+    missing_labels = []
+    missing_keys = []
+    if not first_name:
+        missing_labels.append("first name")
+        missing_keys.append("first_name")
+    if not last_name:
+        missing_labels.append("last name")
+        missing_keys.append("last_name")
+    if not phone_number:
+        missing_labels.append("phone number")
+        missing_keys.append("phone_number")
+
+    if not missing_labels:
+        return None, []
+
+    if len(missing_labels) == 1:
+        msg = f"{missing_labels[0].capitalize()} is required."
+    elif len(missing_labels) == 2:
+        msg = f"{missing_labels[0].capitalize()} and {missing_labels[1]} are required."
+    else:
+        msg = f"{missing_labels[0].capitalize()}, {', '.join(missing_labels[1:-1])}, and {missing_labels[-1]} are required."
+    return msg, missing_keys
 
 
 def find_duplicate_groups(rows, settings=None):
@@ -155,7 +204,16 @@ def index():
     return render_template("index.html", contacts=contacts, db_error=error, settings=settings)
 
 
-@app.route("/api/settings", methods=["GET"])
+api_v1 = Blueprint("api_v1", __name__)
+
+
+@api_v1.after_request
+def add_v1_header(response):
+    response.headers["X-API-Version"] = "v1"
+    return response
+
+
+@api_v1.route("/settings", methods=["GET"])
 def get_settings_api():
     """Returns active customer database settings."""
     try:
@@ -166,18 +224,18 @@ def get_settings_api():
         return jsonify({"status": "error", "message": str(e)}), 500
 
 
-@app.route("/api/settings", methods=["PUT", "POST"])
+@api_v1.route("/settings", methods=["PUT", "POST"])
 def update_settings_api():
     """Updates one or more settings in the MySQL settings table."""
     payload = request.get_json(silent=True) or {}
+    unknown_msg, unknown_fields = validate_known_fields(payload, set(DEFAULT_SETTINGS.keys()), label="setting")
+    if unknown_msg:
+        return jsonify({"status": "error", "message": unknown_msg, "unknown_fields": unknown_fields}), 400
     try:
         with get_connection() as conn:
             with conn.cursor() as cursor:
                 for key, val in payload.items():
-                    if key in DEFAULT_SETTINGS:
-                        str_val = "true" if parse_bool_setting(val) else "false"
-                    else:
-                        str_val = str(val)
+                    str_val = "true" if parse_bool_setting(val) else "false"
                     cursor.execute("""
                         INSERT INTO settings (setting_key, setting_value)
                         VALUES (%s, %s)
@@ -188,7 +246,7 @@ def update_settings_api():
         return jsonify({"status": "error", "message": str(e)}), 500
 
 
-@app.route("/api/contacts", methods=["GET"])
+@api_v1.route("/contacts", methods=["GET"])
 def get_contacts():
     """Returns all contacts as JSON for DataTables / AJAX consumers."""
     try:
@@ -207,7 +265,7 @@ def get_contacts():
         return jsonify({"status": "error", "message": str(e)}), 500
 
 
-@app.route("/api/contacts/duplicates", methods=["GET"])
+@api_v1.route("/contacts/duplicates", methods=["GET"])
 def get_duplicate_contacts():
     """Returns duplicate contact groups across configured fields."""
     try:
@@ -227,7 +285,7 @@ def get_duplicate_contacts():
         return jsonify({"status": "error", "message": str(e)}), 500
 
 
-@app.route("/api/dob-facts", methods=["GET"])
+@api_v1.route("/dob-facts", methods=["GET"])
 def get_dob_facts_api():
     """Returns star sign and live web facts for a given date of birth (?dob=YYYY-MM-DD)."""
     dob_str = request.args.get("dob", "").strip()
@@ -239,10 +297,13 @@ def get_dob_facts_api():
     return jsonify({"status": "success", "data": details})
 
 
-@app.route("/api/contacts", methods=["POST"])
+@api_v1.route("/contacts", methods=["POST"])
 def add_contact():
     """Adds a new contact to the database."""
     payload = request.get_json(silent=True) or request.form
+    unknown_msg, unknown_fields = validate_known_fields(payload, ALLOWED_CREATE_CONTACT_FIELDS)
+    if unknown_msg:
+        return jsonify({"status": "error", "message": unknown_msg, "unknown_fields": unknown_fields}), 400
     
     first_name = payload.get("first_name", "").strip()
     last_name = payload.get("last_name", "").strip()
@@ -252,8 +313,9 @@ def add_contact():
     category = payload.get("category", "General").strip() or "General"
     notes = payload.get("notes", "").strip()
 
-    if not first_name or not last_name or not phone_number:
-        return jsonify({"status": "error", "message": "First name, last name, and phone number are required."}), 400
+    missing_msg, missing_fields = validate_required_contact_fields(first_name, last_name, phone_number)
+    if missing_msg:
+        return jsonify({"status": "error", "message": missing_msg, "missing_fields": missing_fields}), 400
 
     if len(first_name) > 100 or len(last_name) > 100:
         return jsonify({"status": "error", "message": "First and last names cannot exceed 100 characters."}), 400
@@ -286,10 +348,13 @@ def add_contact():
         return jsonify({"status": "error", "message": str(e)}), 500
 
 
-@app.route("/api/contacts/<int:contact_id>", methods=["PUT", "POST"])
+@api_v1.route("/contacts/<int:contact_id>", methods=["PUT", "POST"])
 def update_contact(contact_id):
     """Updates an existing contact in the database."""
     payload = request.get_json(silent=True) or request.form
+    unknown_msg, unknown_fields = validate_known_fields(payload, ALLOWED_UPDATE_CONTACT_FIELDS)
+    if unknown_msg:
+        return jsonify({"status": "error", "message": unknown_msg, "unknown_fields": unknown_fields}), 400
     
     first_name = payload.get("first_name", "").strip()
     last_name = payload.get("last_name", "").strip()
@@ -299,8 +364,9 @@ def update_contact(contact_id):
     category = payload.get("category", "General").strip() or "General"
     notes = payload.get("notes", "").strip()
 
-    if not first_name or not last_name or not phone_number:
-        return jsonify({"status": "error", "message": "First name, last name, and phone number are required."}), 400
+    missing_msg, missing_fields = validate_required_contact_fields(first_name, last_name, phone_number)
+    if missing_msg:
+        return jsonify({"status": "error", "message": missing_msg, "missing_fields": missing_fields}), 400
 
     if len(first_name) > 100 or len(last_name) > 100:
         return jsonify({"status": "error", "message": "First and last names cannot exceed 100 characters."}), 400
@@ -337,7 +403,7 @@ def update_contact(contact_id):
         return jsonify({"status": "error", "message": str(e)}), 500
 
 
-@app.route("/api/contacts/<int:contact_id>", methods=["DELETE"])
+@api_v1.route("/contacts/<int:contact_id>", methods=["DELETE"])
 def delete_contact(contact_id):
     """Deletes a contact from the database."""
     try:
@@ -349,6 +415,11 @@ def delete_contact(contact_id):
         return jsonify({"status": "success", "message": "Contact deleted successfully."})
     except Exception as e:
         return jsonify({"status": "error", "message": str(e)}), 500
+
+
+# Register canonical /api/v1 blueprint and backwards-compatible /api alias
+app.register_blueprint(api_v1, url_prefix="/api/v1")
+app.register_blueprint(api_v1, url_prefix="/api", name="api_legacy")
 
 
 if __name__ == "__main__":

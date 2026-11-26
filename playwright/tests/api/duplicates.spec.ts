@@ -31,7 +31,8 @@ test.describe('Duplicate Contacts API (/api/contacts/duplicates)', () => {
 
   test('GET /api/contacts/duplicates - groups duplicate contacts according to the active database settings', async ({ request }) => {
     const settingsRes = await request.get('/api/settings');
-    const { settings }: SettingsResponse = await settingsRes.json();
+    const settingsBody: SettingsResponse = await settingsRes.json();
+    const settings = settingsBody.settings!;
 
     const suffix = Date.now();
     const sharedLastName = `ApiDupNameTest_${suffix}`;

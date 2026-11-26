@@ -36,7 +36,7 @@ export class ApiHelper {
   }
 
   async getContacts(): Promise<APIResponse> {
-    return await this.request.get('/api/contacts');
+    return await this.request.get('/api/v1/contacts');
   }
 
   async getAllContacts(): Promise<ContactPayload[]> {
@@ -46,24 +46,24 @@ export class ApiHelper {
   }
 
   async createContact(payload: ContactPayload | Record<string, string>): Promise<APIResponse> {
-    return await this.request.post('/api/contacts', { data: payload });
+    return await this.request.post('/api/v1/contacts', { data: payload });
   }
 
   async updateContact(id: number, payload: ContactPayload | Record<string, string>): Promise<APIResponse> {
-    return await this.request.put(`/api/contacts/${id}`, { data: payload });
+    return await this.request.put(`/api/v1/contacts/${id}`, { data: payload });
   }
 
   async deleteContact(id: number): Promise<APIResponse> {
-    return await this.request.delete(`/api/contacts/${id}`);
+    return await this.request.delete(`/api/v1/contacts/${id}`);
   }
 
   async getDobFacts(dob?: string): Promise<APIResponse> {
-    const url = dob ? `/api/dob-facts?dob=${encodeURIComponent(dob)}` : '/api/dob-facts';
+    const url = dob ? `/api/v1/dob-facts?dob=${encodeURIComponent(dob)}` : '/api/v1/dob-facts';
     return await this.request.get(url);
   }
 
   async getSettings(): Promise<AppSettings> {
-    const res = await this.request.get('/api/settings');
+    const res = await this.request.get('/api/v1/settings');
     const body = await res.json();
     return body.settings || {
       settings_display_enabled: true,
@@ -76,13 +76,13 @@ export class ApiHelper {
   }
 
   async getSettingsItems(): Promise<SettingItemRow[]> {
-    const res = await this.request.get('/api/settings');
+    const res = await this.request.get('/api/v1/settings');
     const body = await res.json();
     return body.items || [];
   }
 
   async updateSettings(payload: Partial<AppSettings>): Promise<AppSettings> {
-    const res = await this.request.put('/api/settings', { data: payload });
+    const res = await this.request.put('/api/v1/settings', { data: payload });
     const body = await res.json();
     return body.settings;
   }

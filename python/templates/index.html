@@ -721,7 +721,7 @@
                     updateFactDisplay();
                 } else if (currentDob) {
                     $('#btnModalNextDobFact').prop('disabled', true).text('Loading...');
-                    fetch(`/api/dob-facts?dob=${encodeURIComponent(currentDob)}`)
+                    fetch(`/api/v1/dob-facts?dob=${encodeURIComponent(currentDob)}`)
                         .then(r => r.json())
                         .then(data => {
                             if (data.status === 'success' && data.data && data.data.facts.length > 0) {
@@ -882,7 +882,7 @@
 
             async function refreshDuplicatesStatus() {
                 try {
-                    const res = await fetch('/api/contacts/duplicates');
+                    const res = await fetch('/api/v1/contacts/duplicates');
                     const data = await res.json();
                     if (res.ok && data.status === 'success') {
                         latestDuplicatesData = data;
@@ -1004,7 +1004,7 @@
             async function loadSettingsIntoModal() {
                 const $tbody = $('#settingsTableBody');
                 try {
-                    const res = await fetch('/api/settings');
+                    const res = await fetch('/api/v1/settings');
                     const data = await res.json();
                     if (res.ok && data.status === 'success') {
                         currentSettingsItems = data.items || [];
@@ -1066,7 +1066,7 @@
                 $saveBtn.prop('disabled', true).text('Saving...');
 
                 try {
-                    const res = await fetch('/api/settings', {
+                    const res = await fetch('/api/v1/settings', {
                         method: 'PUT',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify(payload)
@@ -1100,7 +1100,7 @@
                 btn.prop('disabled', true).text('Saving...');
 
                 try {
-                    const response = await fetch('/api/contacts', {
+                    const response = await fetch('/api/v1/contacts', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify(payload)
@@ -1361,7 +1361,7 @@
                     }
 
                     try {
-                        const response = await fetch(`/api/contacts/${currentData.id}`, {
+                        const response = await fetch(`/api/v1/contacts/${currentData.id}`, {
                             method: 'PUT',
                             headers: { 'Content-Type': 'application/json' },
                             body: JSON.stringify(updatedData)
@@ -1440,7 +1440,7 @@
                 btn.prop('disabled', true).text('Saving...');
 
                 try {
-                    const response = await fetch(`/api/contacts/${contactId}`, {
+                    const response = await fetch(`/api/v1/contacts/${contactId}`, {
                         method: 'PUT',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify(payload)
@@ -1474,7 +1474,7 @@
 
                 if (confirm(`Are you sure you want to delete contact "${contactName}"?`)) {
                     try {
-                        const response = await fetch(`/api/contacts/${contactId}`, { method: 'DELETE' });
+                        const response = await fetch(`/api/v1/contacts/${contactId}`, { method: 'DELETE' });
                         const result = await response.json();
 
                         if (response.ok && result.status === 'success') {
